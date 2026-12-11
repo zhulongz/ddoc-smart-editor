@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DDOC Auto-Spacer — วางข้อความดิบ เคาะ Spacebar อัตโนมัติสำหรับ DDOC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --pea-purple: #74045f;
+      --pea-purple-dark: #520243;
+      --pea-purple-soft: #f6ebf4;
+      --pea-purple-border: #e4c4de;
+      --bg-app: #f3f4f8;
+      --bg-card: #ffffff;
+      --border: #e1e4ee;
+      --text-main: #1d2330;
+      --text-muted: #5d6679;
+      --ok-bg: #ecfdf3;
+      --ok-text: #067647;
+      --ok-border: #abefc6;
+      --radius: 14px;
+      --shadow-sm: 0 2px 8px rgba(16, 24, 40, 0.05);
+
+      /* DDOC A4 calibrated printable width */
+      --mm: 3.7795275591px;
+      --doc-font: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif;
+      --doc-font-size: 16pt;
+      --doc-line-height: 1.38;
+      --doc-width-px: 640px;
+      --doc-indent-px: 100px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+    }
+
+    /* Topbar */
+    .topbar {
+      height: 58px;
+      background: linear-gradient(90deg, var(--pea-purple-dark), var(--pea-purple));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      box-shadow: 0 2px 10px rgba(82, 2, 67, 0.22);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      font-weight: 700;
+      font-size: 13px;
+      color: #ffe28a;
+      letter-spacing: 0.4px;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      opacity: 0.86;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 8px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-ghost-light {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-ghost-light:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-primary {
+      background: var(--pea-purple);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(116, 4, 95, 0.24);
+    }
+
+    .btn-primary:hover {
+      background: var(--pea-purple-dark);
+    }
+
+    .btn-soft {
+      background: var(--pea-purple-soft);
+      color: var(--pea-purple);
+      border-color: var(--pea-purple-border);
+    }
+
+    .btn-soft:hover {
+      background: #edd7e9;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover {
+      background: #f8f9fc;
+      border-color: #c8cde0;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    /* Main 2-Column Workspace */
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: minmax(340px, 39%) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #fafbfd;
+    }
+
+    .step-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--pea-purple-dark);
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--pea-purple);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+    }
+
+    .panel-body {
+      padding: 16px 18px;
+    }
+
+    /* Raw Input Textarea */
+    .raw-input {
+      field-sizing: content;
+      width: 100%;
+      height: auto;
+      min-block-size: 14lh;
+      max-block-size: 30lh;
+      font-family: var(--doc-font);
+      font-size: 19px;
+      line-height: 1.45;
+      padding: 14px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #fcfcfe;
+      color: var(--text-main);
+      resize: vertical;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .raw-input:focus {
+      outline: none;
+      border-color: var(--pea-purple);
+      box-shadow: 0 0 0 3px rgba(116, 4, 95, 0.12);
+      background: #fff;
+    }
+
+    .input-tip {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      background: #f8f9fc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+
+    /* Controls Strip */
+    .options-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #faf7fb;
+      border: 1px solid #ead8e7;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+
+    .option-label {
+      font-weight: 600;
+      color: var(--pea-purple-dark);
+    }
+
+    .seg-control {
+      display: inline-flex;
+      background: #fff;
+      border: 1px solid #e0c9dd;
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-control button {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .seg-control button.active {
+      background: var(--pea-purple);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* Right Output Panel */
+    .stats-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      border-radius: 10px;
+      color: var(--ok-text);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .space-mark {
+      display: inline-block;
+      background: #f3d7ee;
+      color: var(--pea-purple-dark);
+      border: 1px solid #d99fcf;
+      border-radius: 4px;
+      font-family: 'Noto Sans Thai', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 2px 4px;
+      margin: 0 1px;
+      vertical-align: middle;
+      user-select: none;
+    }
+
+    /* Per-Paragraph Result Cards */
+    .result-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .result-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .result-card-head {
+      padding: 10px 14px;
+      background: #f8f9fc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .result-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .para-pill {
+      background: var(--pea-purple-soft);
+      color: var(--pea-purple);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    /* Simulated DDOC Line Box */
+    .ddoc-paper-strip {
+      padding: 16px 18px 16px 42px;
+      background: #fff;
+      overflow-x: auto;
+    }
+
+    .ddoc-width-guide {
+      width: var(--doc-width-px);
+      border-right: 1.5px dashed #d6b4d0;
+      padding-right: 2px;
+      position: relative;
+      font-family: var(--doc-font);
+      font-size: var(--doc-font-size);
+      line-height: var(--doc-line-height);
+      color: #111;
+    }
+
+    .ddoc-width-guide::after {
+      content: 'ขอบขวา DDOC';
+      position: absolute;
+      top: -14px;
+      right: 4px;
+      font-family: 'Noto Sans Thai', sans-serif;
+      font-size: 10px;
+      color: #a66f9c;
+      background: #fff;
+      padding: 0 4px;
+    }
+
+    .ddoc-line {
+      white-space: pre;
+      min-height: calc(var(--doc-font-size) * var(--doc-line-height));
+      position: relative;
+    }
+
+    .ddoc-line.first-indent {
+      padding-left: var(--doc-indent-px);
+    }
+
+    .line-idx {
+      position: absolute;
+      left: -28px;
+      top: 4px;
+      font-family: 'Noto Sans Thai', sans-serif;
+      font-size: 10px;
+      color: #9ba3b5;
+      user-select: none;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Calibration Dialog */
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0;
+      width: min(460px, 92vw);
+      box-shadow: 0 20px 50px rgba(16, 24, 40, 0.25);
+      font-family: inherit;
+    }
+
+    dialog::backdrop {
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+    }
+
+    .dialog-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      color: var(--pea-purple-dark);
+    }
+
+    .dialog-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .slider-row input[type="range"] {
+      accent-color: var(--pea-purple);
+      width: 100%;
+    }
+
+    .dialog-foot {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1d2330;
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 1100px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">DDOC</div>
+      <div>
+        <div class="brand-title">DDOC Auto-Spacer</div>
+        <div class="brand-sub">วางข้อความดิบ → ระบบเคาะ Spacebar ตัดคำให้ตรงขอบกระดาษ DDOC → ก๊อปไปวางได้เลย</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-ghost-light btn-sm" id="btnSample">ใส่ข้อความตัวอย่าง (ศปพ.)</button>
+      <button type="button" class="btn btn-ghost-light btn-sm" commandfor="calibrateDialog" command="show-modal" id="btnOpenCalibrate">⚙ จูนความกว้างบรรทัด</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- STEP 1: RAW TEXT INPUT -->
+    <section class="panel" aria-label="วางข้อความดิบ">
+      <div class="panel-head">
+        <div class="step-title">
+          <span class="step-num">1</span>
+          <span>วางข้อความดิบตรงนี้</span>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="btnClear">ล้างข้อความ</button>
+      </div>
+      <div class="panel-body">
+        <textarea
+          id="rawInput"
+          class="raw-input"
+          placeholder="ก๊อปข้อความดิบจาก Word / แชท / หรือพิมพ์สดมาวางตรงนี้ได้เลย...&#10;&#10;(ถ้ามีหลายย่อหน้า ให้กด Enter แยกย่อหน้า ระบบจะสร้างปุ่มก๊อปแยกทีละย่อหน้าให้เอาไปวางลงกล่อง 1, 2, 3 ของ DDOC ได้ทันที)"
+        ></textarea>
+
+        <div class="options-box">
+          <div class="option-row">
+            <span class="option-label">วิธีแทรกจุดตัดคำ:</span>
+            <div class="seg-control" role="radiogroup" aria-label="วิธีแทรกจุดตัดคำ">
+              <button type="button" class="active" data-mode="space" title="แทรก Spacebar 1 ครั้งตรงจุดตัดคำท้ายบรรทัด เพื่อให้ DDOC ตัดลงบรรทัดใหม่เอง">เคาะ Spacebar (แนะนำ)</button>
+              <button type="button" data-mode="newline" title="ขึ้นบรรทัดใหม่ด้วยปุ่ม Enter ตรงจุดตัดคำ">เคาะ Enter</button>
+            </div>
+          </div>
+
+          <div class="option-row">
+            <span class="option-label">ความกว้างบรรทัด (จูนด่วน):</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" id="btnNarrow" title="ลดความกว้างลง 1 ตัวอักษร (กันคำหลุดไปบรรทัดใหม่)">− แคบลง</button>
+              <span id="quickWidthLabel" style="font-weight:700; color:var(--pea-purple-dark); min-width:56px; text-align:center;">70 ตัว</span>
+              <button type="button" class="btn btn-outline btn-sm" id="btnWiden" title="เพิ่มความกว้างขึ้น 1 ตัวอักษร">+ กว้างขึ้น</button>
+            </div>
+          </div>
+
+          <div class="option-row">
+            <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:500;">
+              <input type="checkbox" id="chkCleanSpaces" checked style="accent-color:var(--pea-purple);" />
+              ล้างเว้นวรรคซ้อนๆ เก่าออกก่อนจัดใหม่
+            </label>
+            <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:500;">
+              <input type="checkbox" id="chkIndent" checked style="accent-color:var(--pea-purple);" />
+              คิดระยะย่อหน้าบรรทัดแรก (2.5 ซม.)
+            </label>
+          </div>
+        </div>
+
+        <div class="input-tip">
+          💡 <strong>ทำไมต้องเคาะ Spacebar?</strong> เพราะระบบสร้าง PDF ของ DDOC จะตัดบรรทัดเฉพาะตรงที่มี <strong>ช่องว่าง (Space)</strong> เท่านั้น หากคำภาษาไทยติดกันยาวเกินขอบกระดาษ มันจะดีดทั้งก้อนตกบรรทัดหรือตัดกลางคำ เครื่องมือนี้จึงหาจุดตัดคำภาษาไทยที่พอดีขอบกระดาษแล้ว <strong>เคาะ Spacebar ให้ตรงจุดอัตโนมัติ</strong> ครับ
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: PROCESSED OUTPUT -->
+    <section class="panel" aria-label="ผลลัพธ์พร้อมคัดลอก">
+      <div class="panel-head">
+        <div class="step-title">
+          <span class="step-num">2</span>
+          <span>ผลลัพธ์พร้อมก๊อปไปวางใน DDOC</span>
+        </div>
+        <button type="button" class="btn btn-primary" id="btnCopyAll">📋 คัดลอกทั้งหมดไปวาง DDOC</button>
+      </div>
+      <div class="panel-body">
+        <div class="stats-bar" id="statsBar">
+          <span id="statsText">พร้อมทำงาน — วางข้อความทางซ้ายได้เลย</span>
+          <span class="legend"><span class="space-mark">␣</span> = จุดที่ระบบเคาะ Spacebar เพิ่มให้</span>
+        </div>
+
+        <div id="resultList" class="result-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Calibration Dialog -->
+  <dialog id="calibrateDialog">
+    <div class="dialog-head">
+      <span>⚙ จูนความกว้างบรรทัดให้ตรงกับ DDOC เครื่องคุณ</span>
+      <button type="button" class="btn btn-outline btn-sm" commandfor="calibrateDialog" command="close" id="btnCloseCalibrate">ปิด</button>
+    </div>
+    <div class="dialog-body">
+      <p style="margin:0; font-size:12.5px; color:var(--text-muted); line-height:1.5;">
+        อ้างอิงจากไฟล์ทดสอบจริงของ DDOC กฟภ. (1 บรรทัดเต็ม = 70 ตัวอักษร <code>d</code>, บรรทัดแรกที่ย่อหน้า = 59 ตัว <code>d</code>) ระบบคำนวณตามฟอนต์ของเครื่องคุณให้อัตโนมัติ หากยังเหลื่อมเล็กน้อยสามารถเลื่อนปรับได้ตรงนี้ครับ
+      </p>
+      <div class="slider-row">
+        <label><span>ความกว้างบรรทัดเต็ม (เทียบตัว d)</span><span id="valFullChars">70 ตัว</span></label>
+        <input type="range" id="rngFullChars" min="58" max="78" step="0.5" value="70" />
+      </div>
+      <div class="slider-row">
+        <label><span>ระยะย่อหน้าบรรทัดแรก (เทียบตัว d)</span><span id="valIndentChars">11 ตัว</span></label>
+        <input type="range" id="rngIndentChars" min="6" max="16" step="0.5" value="11" />
+      </div>
+      <div class="slider-row">
+        <label><span>ขนาดฟอนต์แสดงผล (pt)</span><span id="valFontSize">16 pt</span></label>
+        <input type="range" id="rngFontSize" min="14" max="18" step="0.5" value="16" />
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-outline btn-sm" id="btnResetCalibrate">คืนค่ามาตรฐาน กฟภ.</button>
+      <button type="button" class="btn btn-primary btn-sm" commandfor="calibrateDialog" command="close" id="btnSaveCalibrate">เสร็จสิ้น</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    if (!('commandForElement' in HTMLButtonElement.prototype)) {
+      import('https://esm.run/invokers-polyfill').catch(() => {
+        const dlg = document.getElementById('calibrateDialog');
+        document.getElementById('btnOpenCalibrate')?.addEventListener('click', () => dlg.showModal());
+        document.getElementById('btnCloseCalibrate')?.addEventListener('click', () => dlg.close());
+        document.getElementById('btnSaveCalibrate')?.addEventListener('click', () => dlg.close());
+      });
+    }
+  </script>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'pea_ddoc_autospacer_v7';
+
+      const DEFAULT_CONFIG = {
+        fullChars: 70,      // Exact sweet-spot matching both ย่อหน้า 1 & ย่อหน้า 3 in real DDOC PDF
+        indentChars: 11,    // Exact DDOC benchmark: 70 - 59 = 11 'd' chars
+        fontSizePt: 16,
+        mode: 'space',      // 'space' | 'newline'
+        bufferPct: 0,
+        cleanSpaces: true,
+        useIndent: true,
+      };
+
+      // Thai compound words that Intl.Segmenter often splits awkwardly — keep glued together
+      const THAI_COMPOUND_GLUE = new Set([
+        'อยู่ระหว่าง', 'แรงต่ำ', 'แรงสูง', 'ใช้งาน', 'ประสานงาน', 'ห้องประชุม', 'แผนงาน',
+        'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์', 'วันอาทิตย์',
+        'ภายใต้', 'ต้นแบบ', 'อัตโนมัติ', 'เปรียบเทียบ', 'โครงข่าย', 'แสงอาทิตย์',
+        'บนหลังคา', 'สอดคล้อง', 'คลาดเคลื่อน', 'นำร่อง', 'กำหนดการ', 'รายละเอียด',
+        'ดังกล่าว', 'ต่อไป', 'เกี่ยวข้อง', 'ปฏิบัติงาน', 'เพิ่มประสิทธิภาพ', 'องค์กร',
+        'ดำเนินการ', 'พิจารณา', 'ตรวจสอบ', 'ระบบผลิต', 'พลังงาน', 'การอบรม',
+        'การทดสอบ', 'ช่องทาง', 'สถานที่', 'รูปแบบ', 'เข้าร่วม', 'กิจกรรม',
+        'มอบหมาย', 'ผู้ประสานงาน', 'สายงาน', 'ต้นทาง', 'พื้นที่', 'ยกระดับ',
+        'ความสอดคล้อง', 'ความคลาดเคลื่อน', 'ข้อมูลเฟส', 'เฟสโครงข่าย', 'เฟสมิเตอร์',
+      ]);
+
+      const SAMPLE_RAW = `ตามที่ศูนย์ปฏิบัติการเพิ่มประสิทธิภาพองค์กร (ศปพ.) ร่วมกับ ฝวร. (สายงาน วว.) อยู่ระหว่างพัฒนา Use Case Grid Eagle Eye System Development ซึ่งเป็นต้นแบบระบบตรวจสอบข้อมูลอัตโนมัติโดยเปรียบเทียบข้อมูลจากระบบต้นทางกับข้อมูล GIS ใน 3 ส่วน ได้แก่ ข้อมูลเฟสโครงข่าย (Phase Network) ข้อมูลเฟสมิเตอร์ (Phase Meter) และข้อมูลระบบผลิตไฟฟ้าพลังงานแสงอาทิตย์บนหลังคา (Solar PV Rooftop) เพื่อตรวจสอบความสอดคล้องและระบุความคลาดเคลื่อนของข้อมูลโครงข่ายไฟฟ้าแรงต่ำ ภายใต้แผนงาน GM2.2 เพื่อยกระดับข้อมูล GIS สู่ Grid Visibility ในระบบแรงต่ำในพื้นที่นำร่อง นั้น
+
+ในการนี้ ศปพ. ขอเรียนเชิญท่านและ/หรือผู้ปฏิบัติงานที่เกี่ยวข้องเข้าร่วมกิจกรรมในวันจันทร์ที่ 14 ธันวาคม 2569 ตามกำหนดการดังนี้
+
+จึงเรียนมาเพื่อโปรดเข้าร่วมการทดสอบใช้งานระบบ (UAT) ครั้งที่ 1 และอบรมการใช้งานระบบ (User Training) ตามวัน เวลา สถานที่ และช่องทางดังกล่าว ต่อไป`;
+
+      let state = loadState();
+      let processedParagraphs = [];
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter
+        ? new Intl.Segmenter('th', { granularity: 'word' })
+        : null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              config: { ...DEFAULT_CONFIG, ...(parsed.config || {}) },
+              rawText: typeof parsed.rawText === 'string' ? parsed.rawText : SAMPLE_RAW,
+            };
+          }
+        } catch (e) {}
+        return {
+          config: { ...DEFAULT_CONFIG },
+          rawText: SAMPLE_RAW,
+        };
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function measureText(str) {
+        const px = state.config.fontSizePt * (96 / 72);
+        ctx.font = `400 ${px}px "TH Sarabun New", "TH SarabunPSK", "Sarabun", sans-serif`;
+        return ctx.measureText(str).width;
+      }
+
+      function tokenizeThai(text) {
+        if (!text) return [];
+        if (!segmenter) return text.split(/(\s+)/).filter(Boolean);
+
+        const rawSegs = Array.from(segmenter.segment(text), s => s.segment);
+        const merged = [];
+        const attachPrev = /^[.,;:!?)\]}ๆฯ"”’]+$/;
+        const attachNext = /^[(\[{"“‘]+$/;
+
+        for (let i = 0; i < rawSegs.length; i++) {
+          const seg = rawSegs[i];
+          if (merged.length > 0 && attachPrev.test(seg) && !/^\s+$/.test(merged[merged.length - 1])) {
+            merged[merged.length - 1] += seg;
+          } else if (merged.length > 0 && attachNext.test(merged[merged.length - 1])) {
+            merged[merged.length - 1] += seg;
+          } else {
+            merged.push(seg);
+          }
+        }
+
+        // Second pass: glue common Thai official compound words so they never split across lines
+        const glued = [];
+        for (let i = 0; i < merged.length; i++) {
+          if (i + 2 < merged.length && THAI_COMPOUND_GLUE.has(merged[i] + merged[i + 1] + merged[i + 2])) {
+            glued.push(merged[i] + merged[i + 1] + merged[i + 2]);
+            i += 2;
+          } else if (i + 1 < merged.length && THAI_COMPOUND_GLUE.has(merged[i] + merged[i + 1])) {
+            glued.push(merged[i] + merged[i + 1]);
+            i += 1;
+          } else {
+            glued.push(merged[i]);
+          }
+        }
+        return glued;
+      }
+
+      function getCalibratedMetricsPx() {
+        // Self-calibrates against whichever font (TH Sarabun New or Sarabun) is active!
+        const unitW = measureText('d'.repeat(10)) / 10;
+        const fullWidthPx = unitW * state.config.fullChars;
+        const indentPx = state.config.useIndent ? (unitW * state.config.indentChars) : 0;
+        return { fullWidthPx, indentPx };
+      }
+
+      /**
+       * Core Auto-Spacer Engine:
+       * Packs Thai words into DDOC's exact line width.
+       * When a line breaks between two Thai words that had NO space between them,
+       * automatically inserts a Spacebar (' ') right at that word boundary!
+       */
+      function processParagraph(rawPara) {
+        let input = rawPara.trim();
+        if (state.config.cleanSpaces) {
+          input = input.replace(/[ \t]{2,}/g, ' ');
+        }
+        if (!input) {
+          return { lines: [], copyText: '', addedSpaces: 0 };
+        }
+
+        const bufferFactor = 1 - (state.config.bufferPct / 100);
+        const { fullWidthPx, indentPx } = getCalibratedMetricsPx();
+        const fullMaxPx = fullWidthPx * bufferFactor;
+        const firstMaxPx = Math.max(120, fullMaxPx - indentPx);
+
+        const tokens = tokenizeThai(input);
+        const lines = [];
+        let curTokens = [];
+        let curText = '';
+        let isFirst = true;
+        let maxPx = firstMaxPx;
+
+        for (let i = 0; i < tokens.length; i++) {
+          const tok = tokens[i];
+          const isSpace = /^\s+$/.test(tok);
+
+          // Skip leading space on wrapped lines
+          if (curText === '' && isSpace) continue;
+
+          const candidate = curText + tok;
+          if (measureText(candidate) <= maxPx || curText === '') {
+            curTokens.push(tok);
+            curText = candidate;
+          } else {
+            // Check if the boundary already had a space (either at end of current line or current token is space)
+            const hadTrailingSpace = curTokens.length > 0 && /^\s+$/.test(curTokens[curTokens.length - 1]);
+            const cleanLine = curText.replace(/\s+$/, '');
+            const needsInsertedSpace = !hadTrailingSpace && !isSpace;
+
+            lines.push({
+              text: cleanLine,
+              isFirst,
+              insertedSpaceAfter: needsInsertedSpace,
+              hadNaturalSpaceAfter: hadTrailingSpace || isSpace,
+            });
+
+            isFirst = false;
+            maxPx = fullMaxPx;
+            if (isSpace) {
+              curTokens = [];
+              curText = '';
+            } else {
+              curTokens = [tok];
+              curText = tok;
+            }
+          }
+        }
+
+        if (curText.trim().length > 0) {
+          lines.push({
+            text: curText.replace(/\s+$/, ''),
+            isFirst,
+            insertedSpaceAfter: false,
+            hadNaturalSpaceAfter: false,
+          });
+        }
+
+        let addedSpaces = 0;
+        const copyParts = [];
+
+        lines.forEach((ln, idx) => {
+          const isLast = idx === lines.length - 1;
+          if (ln.insertedSpaceAfter) addedSpaces++;
+
+          if (state.config.mode === 'newline') {
+            copyParts.push(ln.text + (isLast ? '' : '\n'));
+          } else {
+            // Space mode: join lines with a single space so DDOC breaks cleanly right at the word boundary!
+            copyParts.push(ln.text + (isLast ? '' : ' '));
+          }
+        });
+
+        return {
+          lines,
+          copyText: copyParts.join(''),
+          addedSpaces,
+        };
+      }
+
+      function escapeHtml(str) {
+        return (str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function render() {
+        const root = document.documentElement;
+        const { fullWidthPx, indentPx } = getCalibratedMetricsPx();
+        root.style.setProperty('--doc-width-px', `${Math.round(fullWidthPx)}px`);
+        root.style.setProperty('--doc-indent-px', `${Math.round(indentPx)}px`);
+        root.style.setProperty('--doc-font-size', `${state.config.fontSizePt}pt`);
+
+        // Split raw input into paragraphs (separated by one or more newlines)
+        const rawParas = state.rawText
+          .split(/\r?\n+/)
+          .map(p => p.trim())
+          .filter(Boolean);
+
+        processedParagraphs = rawParas.map(p => processParagraph(p));
+
+        const totalLines = processedParagraphs.reduce((sum, p) => sum + p.lines.length, 0);
+        const totalAdded = processedParagraphs.reduce((sum, p) => sum + p.addedSpaces, 0);
+
+        const statsText = document.getElementById('statsText');
+        const listEl = document.getElementById('resultList');
+
+        if (processedParagraphs.length === 0) {
+          statsText.textContent = 'วางข้อความดิบทางซ้ายได้เลยครับ';
+          listEl.innerHTML = `<div class="empty-state">ยังไม่มีข้อความ — ก๊อปข้อความดิบมาวางในช่องด้านซ้าย หรือกดปุ่ม <strong>"ใส่ข้อความตัวอย่าง (ศปพ.)"</strong> ด้านบนเพื่อทดลองดูได้ครับ</div>`;
+          return;
+        }
+
+        statsText.textContent = `เคาะ Spacebar เพิ่มให้อัตโนมัติ ${totalAdded} จุด • ${processedParagraphs.length} ย่อหน้า • รวม ${totalLines} บรรทัด`;
+
+        listEl.innerHTML = processedParagraphs.map((para, pIdx) => {
+          const linesHtml = para.lines.map((ln, lIdx) => {
+            const marker = ln.insertedSpaceAfter
+              ? `<span class="space-mark" title="ระบบเคาะ Spacebar เพิ่มให้ตรงนี้เพื่อไม่ให้คำขาด">␣</span>`
+              : '';
+            return `<div class="ddoc-line ${ln.isFirst && state.config.useIndent ? 'first-indent' : ''}"><span class="line-idx">${lIdx + 1}</span>${escapeHtml(ln.text)}${marker}</div>`;
+          }).join('');
+
+          return `
+            <div class="result-card">
+              <div class="result-card-head">
+                <div class="result-meta">
+                  <span class="para-pill">ย่อหน้า ${pIdx + 1}</span>
+                  <span>${para.lines.length} บรรทัด</span>
+                  <span>•</span>
+                  <span>เคาะเพิ่ม <strong>${para.addedSpaces}</strong> จุด</span>
+                </div>
+                <button type="button" class="btn btn-soft btn-sm" data-copy-para="${pIdx}">📋 คัดลอกย่อหน้า ${pIdx + 1}</button>
+              </div>
+              <div class="ddoc-paper-strip">
+                <div class="ddoc-width-guide">
+                  ${linesHtml}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Bind per-paragraph copy buttons
+        listEl.querySelectorAll('[data-copy-para]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.copyPara);
+            const target = processedParagraphs[idx];
+            if (target) {
+              copyToClipboard(target.copyText, `คัดลอกย่อหน้า ${idx + 1} เรียบร้อย! (เคาะ Spacebar ให้ ${target.addedSpaces} จุด) เอาไปวางใน DDOC ได้เลย`);
+            }
+          });
+        });
+      }
+
+      async function copyToClipboard(text, message) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(message);
+        } catch (err) {
+          const tmp = document.createElement('textarea');
+          tmp.value = text;
+          tmp.style.position = 'fixed';
+          tmp.style.opacity = '0';
+          document.body.appendChild(tmp);
+          tmp.select();
+          document.execCommand('copy');
+          document.body.removeChild(tmp);
+          showToast(message);
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+      }
+
+      function syncUi() {
+        document.getElementById('rawInput').value = state.rawText;
+        document.getElementById('chkCleanSpaces').checked = state.config.cleanSpaces;
+        document.getElementById('chkIndent').checked = state.config.useIndent;
+
+        document.querySelectorAll('[data-mode]').forEach(b => {
+          b.classList.toggle('active', b.dataset.mode === state.config.mode);
+        });
+
+        const quickLbl = document.getElementById('quickWidthLabel');
+        if (quickLbl) quickLbl.textContent = `${state.config.fullChars} ตัว`;
+
+        document.getElementById('rngFullChars').value = state.config.fullChars;
+        document.getElementById('valFullChars').textContent = `${state.config.fullChars} ตัว`;
+        document.getElementById('rngIndentChars').value = state.config.indentChars;
+        document.getElementById('valIndentChars').textContent = `${state.config.indentChars} ตัว`;
+        document.getElementById('rngFontSize').value = state.config.fontSizePt;
+        document.getElementById('valFontSize').textContent = `${state.config.fontSizePt} pt`;
+
+        render();
+      }
+
+      function bindEvents() {
+        document.getElementById('rawInput').addEventListener('input', (e) => {
+          state.rawText = e.target.value;
+          saveState();
+          render();
+        });
+
+        document.getElementById('btnClear').addEventListener('click', () => {
+          state.rawText = '';
+          saveState();
+          syncUi();
+          document.getElementById('rawInput').focus();
+        });
+
+        document.getElementById('btnSample').addEventListener('click', () => {
+          state.rawText = SAMPLE_RAW;
+          saveState();
+          syncUi();
+          showToast('ใส่ข้อความตัวอย่าง (ศปพ.) เรียบร้อย');
+        });
+
+        document.getElementById('btnCopyAll').addEventListener('click', () => {
+          if (processedParagraphs.length === 0) {
+            showToast('ยังไม่มีข้อความให้คัดลอกครับ');
+            return;
+          }
+          const combined = processedParagraphs.map(p => p.copyText).join('\n\n');
+          const totalAdded = processedParagraphs.reduce((sum, p) => sum + p.addedSpaces, 0);
+          copyToClipboard(combined, `คัดลอกทั้งหมดเรียบร้อย! (เคาะ Spacebar ให้ ${totalAdded} จุด)`);
+        });
+
+        document.querySelectorAll('[data-mode]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.config.mode = btn.dataset.mode;
+            saveState();
+            syncUi();
+          });
+        });
+
+        document.getElementById('btnNarrow').addEventListener('click', () => {
+          state.config.fullChars = Math.max(58, +(state.config.fullChars - 1).toFixed(1));
+          saveState();
+          syncUi();
+        });
+
+        document.getElementById('btnWiden').addEventListener('click', () => {
+          state.config.fullChars = Math.min(78, +(state.config.fullChars + 1).toFixed(1));
+          saveState();
+          syncUi();
+        });
+
+        document.getElementById('chkCleanSpaces').addEventListener('change', (e) => {
+          state.config.cleanSpaces = e.target.checked;
+          saveState();
+          render();
+        });
+
+        document.getElementById('chkIndent').addEventListener('change', (e) => {
+          state.config.useIndent = e.target.checked;
+          saveState();
+          render();
+        });
+
+        const sliders = [
+          ['rngFullChars', 'fullChars', 'valFullChars', v => `${v} ตัว`],
+          ['rngIndentChars', 'indentChars', 'valIndentChars', v => `${v} ตัว`],
+          ['rngFontSize', 'fontSizePt', 'valFontSize', v => `${v} pt`],
+        ];
+        sliders.forEach(([id, key, valId, fmt]) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            const v = Number(e.target.value);
+            state.config[key] = v;
+            document.getElementById(valId).textContent = fmt(v);
+            saveState();
+            render();
+          });
+        });
+
+        document.getElementById('btnResetCalibrate').addEventListener('click', () => {
+          state.config = { ...DEFAULT_CONFIG };
+          saveState();
+          syncUi();
+          showToast('คืนค่ามาตรฐาน กฟภ. แล้ว');
+        });
+      }
+
+      bindEvents();
+      syncUi();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => render());
+      }
+    })();
+  </script>
+</body>
+</html>
