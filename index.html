@@ -642,6 +642,10 @@
         <label><span>ขนาดฟอนต์แสดงผล (pt)</span><span id="valFontSize">16 pt</span></label>
         <input type="range" id="rngFontSize" min="14" max="18" step="0.5" value="16" />
       </div>
+      <div class="slider-row" style="margin-top:4px;">
+        <label for="txtProtectedWords"><span>คำ/วลีที่ไม่ควรตัดแยกเพิ่มเติม</span><span style="font-size:11px; color:var(--text-muted);">คั่นด้วย , หรือขึ้นบรรทัดใหม่</span></label>
+        <textarea id="txtProtectedWords" rows="3" placeholder="เช่น จัดซื้อจัดจ้าง, Use case, ดำเนินงาน (คำเหล่านี้มีในระบบแล้ว สามารถเพิ่มคำเฉพาะของงานคุณได้ที่นี่)" style="width:100%; border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-family:inherit; font-size:12.5px; resize:vertical;"></textarea>
+      </div>
     </div>
     <div class="dialog-foot">
       <button type="button" class="btn btn-outline btn-sm" id="btnResetCalibrate">คืนค่ามาตรฐาน กฟภ.</button>
@@ -674,10 +678,24 @@
         bufferPct: 0,
         cleanSpaces: true,
         useIndent: true,
+        customProtectedWords: '',
       };
 
       // Thai compound words that Intl.Segmenter often splits awkwardly — keep glued together
       const THAI_COMPOUND_GLUE = new Set([
+        'จัดซื้อจัดจ้าง', 'การจัดซื้อจัดจ้าง', 'ดำเนินงาน', 'การดำเนินงาน', 'แผนการดำเนินงาน', 'แผนดำเนินงาน',
+        'การดำเนินการ', 'ผู้ดำเนินการ', 'ผู้ดำเนินงาน', 'งบประมาณ', 'ประชาสัมพันธ์', 'คณะกรรมการ',
+        'ผู้บังคับบัญชา', 'ผู้ว่าราชการ', 'การไฟฟ้า', 'การไฟฟ้าส่วนภูมิภาค', 'รัฐวิสาหกิจ', 'พระราชบัญญัติ',
+        'ระเบียบ', 'ข้อบังคับ', 'หนังสือราชการ', 'บันทึกข้อความ', 'ความรับผิดชอบ', 'ประสิทธิภาพ', 'ประสิทธิผล',
+        'มาตรฐาน', 'เทคโนโลยี', 'สารสนเทศ', 'ฐานข้อมูล', 'ระบบงาน', 'ผู้ใช้งาน', 'ผู้รับผิดชอบ', 'ผู้มีอำนาจ',
+        'ลงนาม', 'อนุมัติ', 'เห็นชอบ', 'รับทราบ', 'เสนอแนะ', 'ติดตามผล', 'ประเมินผล', 'รายงานผล', 'สรุปผล',
+        'โครงการ', 'แผนปฏิบัติการ', 'ตัวชี้วัด', 'เป้าหมาย', 'ผลลัพธ์', 'ปัญหาอุปสรรค', 'แนวทางแก้ไข', 'ข้อเสนอแนะ',
+        'เงื่อนไข', 'คุณสมบัติ', 'ข้อกำหนด', 'ขอบเขตงาน', 'ส่งมอบงาน', 'ตรวจรับ', 'เบิกจ่าย', 'ค่าใช้จ่าย',
+        'งบลงทุน', 'งบทำการ', 'สัญญาจ้าง', 'จัดหาพัสดุ', 'ครุภัณฑ์', 'ซอฟต์แวร์', 'ฮาร์ดแวร์', 'โครงสร้างพื้นฐาน',
+        'ความปลอดภัย', 'ความมั่นคงปลอดภัย', 'ข้อมูลส่วนบุคคล', 'อัปเดต', 'ดาวน์โหลด', 'อัปโหลด',
+        'อินเทอร์เน็ต', 'ออนไลน์', 'ออฟไลน์', 'แบบฟอร์ม', 'เอกสารประกอบ', 'หมายเหตุ', 'อ้างอิง',
+        'ตามที่อ้างถึง', 'ขอความอนุเคราะห์', 'ขอความร่วมมือ', 'จึงเรียนมาเพื่อ', 'โปรดพิจารณา',
+        'ขอบพระคุณ', 'ขอแสดงความนับถือ',
         'อยู่ระหว่าง', 'แรงต่ำ', 'แรงสูง', 'ใช้งาน', 'ประสานงาน', 'ห้องประชุม', 'แผนงาน',
         'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์', 'วันอาทิตย์',
         'ภายใต้', 'ต้นแบบ', 'อัตโนมัติ', 'เปรียบเทียบ', 'โครงข่าย', 'แสงอาทิตย์',
@@ -687,6 +705,16 @@
         'การทดสอบ', 'ช่องทาง', 'สถานที่', 'รูปแบบ', 'เข้าร่วม', 'กิจกรรม',
         'มอบหมาย', 'ผู้ประสานงาน', 'สายงาน', 'ต้นทาง', 'พื้นที่', 'ยกระดับ',
         'ความสอดคล้อง', 'ความคลาดเคลื่อน', 'ข้อมูลเฟส', 'เฟสโครงข่าย', 'เฟสมิเตอร์',
+      ]);
+
+      // Multi-word English/mixed phrases (matched case-insensitively across spaces)
+      const PHRASE_GLUE = new Set([
+        'use case', 'use cases', 'user training', 'phase network', 'phase meter',
+        'solar pv', 'grid visibility', 'smart grid', 'data center', 'cloud service',
+        'ai agent', 'machine learning', 'deep learning', 'proof of concept',
+        'kick off', 'follow up', 'check in', 'sign off', 'go live',
+        'end to end', 'real time', 'action plan', 'master plan',
+        'e-office', 'e-learning', 'e-procurement', 'e-bidding',
       ]);
 
       const SAMPLE_RAW = `ตามที่ศูนย์ปฏิบัติการเพิ่มประสิทธิภาพองค์กร (ศปพ.) ร่วมกับ ฝวร. (สายงาน วว.) อยู่ระหว่างพัฒนา Use Case Grid Eagle Eye System Development ซึ่งเป็นต้นแบบระบบตรวจสอบข้อมูลอัตโนมัติโดยเปรียบเทียบข้อมูลจากระบบต้นทางกับข้อมูล GIS ใน 3 ส่วน ได้แก่ ข้อมูลเฟสโครงข่าย (Phase Network) ข้อมูลเฟสมิเตอร์ (Phase Meter) และข้อมูลระบบผลิตไฟฟ้าพลังงานแสงอาทิตย์บนหลังคา (Solar PV Rooftop) เพื่อตรวจสอบความสอดคล้องและระบุความคลาดเคลื่อนของข้อมูลโครงข่ายไฟฟ้าแรงต่ำ ภายใต้แผนงาน GM2.2 เพื่อยกระดับข้อมูล GIS สู่ Grid Visibility ในระบบแรงต่ำในพื้นที่นำร่อง นั้น
@@ -733,9 +761,30 @@
         return ctx.measureText(str).width;
       }
 
+      function getProtectedSets() {
+        const compoundSet = new Set(THAI_COMPOUND_GLUE);
+        const phraseSet = new Set(PHRASE_GLUE);
+        const customRaw = (state.config.customProtectedWords || '').trim();
+        if (customRaw) {
+          customRaw.split(/[,\n]+/).forEach(item => {
+            const cleaned = item.replace(/\s+/g, ' ').trim();
+            if (!cleaned) return;
+            if (/\s/.test(cleaned)) {
+              phraseSet.add(cleaned.toLowerCase());
+            } else {
+              compoundSet.add(cleaned);
+              phraseSet.add(cleaned.toLowerCase());
+            }
+          });
+        }
+        return { compoundSet, phraseSet };
+      }
+
       function tokenizeThai(text) {
         if (!text) return [];
-        if (!segmenter) return text.split(/(\s+)/).filter(Boolean);
+        if (!segmenter) {
+          return text.split(/(\s+)/).filter(Boolean).map(t => ({ text: t, subTokens: null }));
+        }
 
         const rawSegs = Array.from(segmenter.segment(text), s => s.segment);
         const merged = [];
@@ -753,17 +802,35 @@
           }
         }
 
-        // Second pass: glue common Thai official compound words so they never split across lines
+        // Second pass: longest-match glue for Thai compounds & multi-word phrases (up to 8 segments)
+        const { compoundSet, phraseSet } = getProtectedSets();
         const glued = [];
+        const MAX_SPAN = 8;
+
         for (let i = 0; i < merged.length; i++) {
-          if (i + 2 < merged.length && THAI_COMPOUND_GLUE.has(merged[i] + merged[i + 1] + merged[i + 2])) {
-            glued.push(merged[i] + merged[i + 1] + merged[i + 2]);
-            i += 2;
-          } else if (i + 1 < merged.length && THAI_COMPOUND_GLUE.has(merged[i] + merged[i + 1])) {
-            glued.push(merged[i] + merged[i + 1]);
-            i += 1;
-          } else {
-            glued.push(merged[i]);
+          if (/^\s+$/.test(merged[i])) {
+            glued.push({ text: merged[i], subTokens: null });
+            continue;
+          }
+
+          let matched = false;
+          const maxSpan = Math.min(MAX_SPAN, merged.length - i);
+          for (let span = maxSpan; span >= 2; span--) {
+            // Don't end a glued span on trailing whitespace
+            if (/^\s+$/.test(merged[i + span - 1])) continue;
+            const slice = merged.slice(i, i + span);
+            const joined = slice.join('');
+            const normalized = joined.replace(/\s+/g, ' ').trim().toLowerCase();
+            if (compoundSet.has(joined) || phraseSet.has(normalized)) {
+              glued.push({ text: joined, subTokens: slice.map(s => ({ text: s, subTokens: null })) });
+              i += span - 1;
+              matched = true;
+              break;
+            }
+          }
+
+          if (!matched) {
+            glued.push({ text: merged[i], subTokens: null });
           }
         }
         return glued;
@@ -805,17 +872,39 @@
         let maxPx = firstMaxPx;
 
         for (let i = 0; i < tokens.length; i++) {
-          const tok = tokens[i];
+          const tokObj = tokens[i];
+          const tok = tokObj.text;
           const isSpace = /^\s+$/.test(tok);
 
           // Skip leading space on wrapped lines
           if (curText === '' && isSpace) continue;
 
           const candidate = curText + tok;
-          if (measureText(candidate) <= maxPx || curText === '') {
+          if (measureText(candidate) <= maxPx) {
+            curTokens.push(tok);
+            curText = candidate;
+          } else if (curText === '') {
+            // Token by itself exceeds maxPx: split inside protected compound only as a last resort
+            if (tokObj.subTokens && tokObj.subTokens.length > 1) {
+              tokens.splice(i, 1, ...tokObj.subTokens);
+              i--;
+              continue;
+            }
             curTokens.push(tok);
             curText = candidate;
           } else {
+            // Last-resort fallback: if a protected compound/phrase won't fit on a fresh line OR
+            // wrapping it whole would leave the current line severely underfilled (< 65%), allow splitting inside it
+            if (
+              tokObj.subTokens &&
+              tokObj.subTokens.length > 1 &&
+              (measureText(tok) > fullMaxPx || measureText(curText) < maxPx * 0.65)
+            ) {
+              tokens.splice(i, 1, ...tokObj.subTokens);
+              i--;
+              continue;
+            }
+
             // Check if the boundary already had a space (either at end of current line or current token is space)
             const hadTrailingSpace = curTokens.length > 0 && /^\s+$/.test(curTokens[curTokens.length - 1]);
             const cleanLine = curText.replace(/\s+$/, '');
@@ -991,6 +1080,7 @@
         document.getElementById('valIndentChars').textContent = `${state.config.indentChars} ตัว`;
         document.getElementById('rngFontSize').value = state.config.fontSizePt;
         document.getElementById('valFontSize').textContent = `${state.config.fontSizePt} pt`;
+        document.getElementById('txtProtectedWords').value = state.config.customProtectedWords || '';
 
         render();
       }
@@ -1071,6 +1161,12 @@
             saveState();
             render();
           });
+        });
+
+        document.getElementById('txtProtectedWords').addEventListener('input', (e) => {
+          state.config.customProtectedWords = e.target.value;
+          saveState();
+          render();
         });
 
         document.getElementById('btnResetCalibrate').addEventListener('click', () => {
